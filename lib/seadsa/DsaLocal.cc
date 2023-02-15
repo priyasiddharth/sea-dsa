@@ -552,7 +552,6 @@ class IntraBlockBuilder : public InstVisitor<IntraBlockBuilder>,
   static bool isOwnSemFn(const Function *fn) {
     if (!fn)
       return false;
-    // return fn->getName().startswith("sea.mkown");
     return boost::hana::contains(OWNSEM_BUILTIN_NAMES, fn->getName());
   }
 
