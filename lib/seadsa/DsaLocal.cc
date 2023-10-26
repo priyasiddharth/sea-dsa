@@ -523,6 +523,7 @@ class IntraBlockBuilder : public InstVisitor<IntraBlockBuilder>,
                    "sea.bor_mksuc", "sea.begin_unique", "sea.end_unique",
                    "sea.mov", "sea.set_fatptr_slot", "sea.get_fatptr_slot",
                    SeadsaFn::RET_ALIAS_ARG)
+            .Cases("sea.bor_mem2reg", "sea.mov_mem2reg", SeadsaFn::RET_ALIAS_ARG)
             .Default(SeadsaFn::UNKNOWN);
 
     if (fnType != SeadsaFn::UNKNOWN)
