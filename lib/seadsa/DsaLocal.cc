@@ -87,8 +87,7 @@ public:
   }
 
   bool isBlockedEdge(const BasicBlock *src, const BasicBlock *dst) {
-    if (m_dirty)
-      std::stable_sort(m_edges.begin(), m_edges.end());
+    if (m_dirty) std::stable_sort(m_edges.begin(), m_edges.end());
     m_dirty = false;
     return std::binary_search(m_edges.begin(), m_edges.end(),
                               std::make_pair(src, dst));
@@ -117,8 +116,7 @@ namespace {
  */
 template <typename Container>
 void revTopoSort(const llvm::Function &F, Container &out) {
-  if (F.isDeclaration() || F.empty())
-    return;
+  if (F.isDeclaration() || F.empty()) return;
 
   llvm::SmallVector<BlockedEdges::BasicBlockPtrPair, 8> backEdges;
   FindFunctionBackedges(F, backEdges);
@@ -132,12 +130,10 @@ void revTopoSort(const llvm::Function &F, Container &out) {
 /// properly handle bitcast
 Function *getCalledFunction(CallBase &CB) {
   Function *fn = CB.getCalledFunction();
-  if (fn)
-    return fn;
+  if (fn) return fn;
 
   Value *v = CB.getCalledOperand();
-  if (v)
-    v = v->stripPointerCasts();
+  if (v) v = v->stripPointerCasts();
   fn = dyn_cast<Function>(v);
 
   return fn;
@@ -201,12 +197,8 @@ protected:
 
   /// Returns true if the given llvm::Value should not be analyzed
   bool isSkip(Value &V) {
-    if (V.getType()->isPointerTy()) {
-      return false;
-    }
-    if (isa<PtrToIntInst>(V)) {
-      return false;
-    }
+    if (V.getType()->isPointerTy()) { return false; }
+    if (isa<PtrToIntInst>(V)) { return false; }
 
     return true;
   }
@@ -221,12 +213,9 @@ protected:
     while (!workList.empty()) {
       const Type *Ty = workList.back();
       workList.pop_back();
-      if (!seen.insert(Ty).second)
-        continue;
+      if (!seen.insert(Ty).second) continue;
 
-      if (Ty->isPointerTy()) {
-        return true;
-      }
+      if (Ty->isPointerTy()) { return true; }
 
       if (const StructType *ST = dyn_cast<StructType>(Ty)) {
         for (unsigned i = 0, sz = ST->getNumElements(); i < sz; ++i) {
@@ -248,8 +237,7 @@ protected:
   static bool isNullConstant(const Value &v) {
     const Value *V = v.stripPointerCasts();
 
-    if (isa<Constant>(V) && cast<Constant>(V)->isNullValue())
-      return true;
+    if (isa<Constant>(V) && cast<Constant>(V)->isNullValue()) return true;
 
     // TODO: check whether v can simplify to a NullValue
 
@@ -287,8 +275,7 @@ class GlobalBuilder : public BlockBuilderBase {
 
   /// from: llvm/lib/ExecutionEngine/ExecutionEngine.cpp
   void init(const Constant *Init, seadsa::Cell &c, unsigned offset) {
-    if (isa<UndefValue>(Init))
-      return;
+    if (isa<UndefValue>(Init)) return;
 
     if (const ConstantVector *CP = dyn_cast<ConstantVector>(Init)) {
       unsigned ElementSize =
@@ -301,9 +288,7 @@ class GlobalBuilder : public BlockBuilderBase {
       return;
     }
 
-    if (isa<ConstantAggregateZero>(Init)) {
-      return;
-    }
+    if (isa<ConstantAggregateZero>(Init)) { return; }
 
     if (const ConstantArray *CPA = dyn_cast<ConstantArray>(Init)) {
       unsigned ElementSize =
@@ -328,9 +313,7 @@ class GlobalBuilder : public BlockBuilderBase {
       return;
     }
 
-    if (isa<ConstantDataSequential>(Init)) {
-      return;
-    }
+    if (isa<ConstantDataSequential>(Init)) { return; }
 
     if (Init->getType()->isPointerTy() && !isa<ConstantPointerNull>(Init)) {
       if (cast<PointerType>(Init->getType())
@@ -372,13 +355,11 @@ public:
       : BlockBuilderBase(func, graph, dl, tli, allocInfo) {}
 
   void initGlobalVariables() {
-    if (!m_func.getName().equals("main"))
-      return;
+    if (!m_func.getName().equals("main")) return;
 
     Module &M = *(m_func.getParent());
     for (auto &gv : M.globals()) {
-      if (gv.getName().equals("llvm.used"))
-        continue;
+      if (gv.getName().equals("llvm.used")) continue;
 
       if (gv.hasInitializer()) {
         seadsa::Cell c = valueCell(gv);
@@ -405,8 +386,7 @@ public:
 };
 
 void InterBlockBuilder::visitPHINode(PHINode &PHI) {
-  if (!PHI.getType()->isPointerTy())
-    return;
+  if (!PHI.getType()->isPointerTy()) return;
 
   assert(m_graph.hasCell(PHI));
   seadsa::Cell &phi = m_graph.mkCell(PHI, seadsa::Cell());
@@ -414,18 +394,15 @@ void InterBlockBuilder::visitPHINode(PHINode &PHI) {
     Value &v = *PHI.getIncomingValue(i);
 
     // -- skip null
-    if (BlockBuilderBase::isNullConstant(v))
-      continue;
+    if (BlockBuilderBase::isNullConstant(v)) continue;
 
     // -- skip load of null
     if (auto *LI = dyn_cast<LoadInst>(&v)) {
-      if (BlockBuilderBase::isNullConstant(*LI->getPointerOperand()))
-        continue;
+      if (BlockBuilderBase::isNullConstant(*LI->getPointerOperand())) continue;
     }
 
     // -- skip undef
-    if (isa<Constant>(&v) && isa<UndefValue>(&v))
-      continue;
+    if (isa<Constant>(&v) && isa<UndefValue>(&v)) continue;
 
     // --- real code begins ---
     seadsa::Cell c = valueCell(v);
@@ -504,8 +481,7 @@ class IntraBlockBuilder : public InstVisitor<IntraBlockBuilder>,
   void visitAllocationFnCall(CallBase &I);
 
   SeadsaFn getSeaDsaFn(const Function *fn) {
-    if (!fn)
-      return SeadsaFn::UNKNOWN;
+    if (!fn) return SeadsaFn::UNKNOWN;
 
     SeadsaFn fnType =
         StringSwitch<SeadsaFn>(fn->getName())
@@ -523,11 +499,11 @@ class IntraBlockBuilder : public InstVisitor<IntraBlockBuilder>,
                    "sea.bor_mksuc", "sea.begin_unique", "sea.end_unique",
                    "sea.mov", "sea.set_fatptr_slot", "sea.get_fatptr_slot",
                    SeadsaFn::RET_ALIAS_ARG)
-            .Cases("sea.bor_mem2reg", "sea.mov_mem2reg", SeadsaFn::RET_ALIAS_ARG)
+            .Cases("sea.bor_mem2reg", "sea.mov_mem2reg", "sea.bor_mkbor_part",
+                   SeadsaFn::RET_ALIAS_ARG)
             .Default(SeadsaFn::UNKNOWN);
 
-    if (fnType != SeadsaFn::UNKNOWN)
-      return fnType;
+    if (fnType != SeadsaFn::UNKNOWN) return fnType;
 
     // the spec generator requires sea_dsa_link to have type information, so we
     // may need to define multiple sea_dsa_link types. For example:
@@ -543,16 +519,14 @@ class IntraBlockBuilder : public InstVisitor<IntraBlockBuilder>,
 
   /// Returns true if \p F is a \p seadsa_ family of functions
   static bool isSeaDsaFn(const Function *fn) {
-    if (!fn)
-      return false;
+    if (!fn) return false;
     auto n = fn->getName();
     return n.startswith("sea_dsa_");
   }
 
   /// Returns true if \p F is a \p ownsem_ family of functions
   static bool isOwnSemFn(const Function *fn) {
-    if (!fn)
-      return false;
+    if (!fn) return false;
     return boost::hana::contains(OWNSEM_BUILTIN_NAMES, fn->getName());
   }
 
@@ -605,8 +579,7 @@ seadsa::Cell BlockBuilderBase::valueCell(const Value &v) {
     return c;
   }
 
-  if (isa<UndefValue>(&v))
-    return Cell();
+  if (isa<UndefValue>(&v)) return Cell();
   if (isa<GlobalAlias>(&v))
     return valueCell(*cast<GlobalAlias>(&v)->getAliasee());
 
@@ -621,8 +594,7 @@ seadsa::Cell BlockBuilderBase::valueCell(const Value &v) {
   }
 
   // -- special case for aggregate types. Cell creation is handled elsewhere
-  if (v.getType()->isAggregateType())
-    return Cell();
+  if (v.getType()->isAggregateType()) return Cell();
 
   if (const ConstantExpr *ce = dyn_cast<const ConstantExpr>(&v)) {
     if (ce->isCast() && ce->getOperand(0)->getType()->isPointerTy())
@@ -641,14 +613,10 @@ seadsa::Cell BlockBuilderBase::valueCell(const Value &v) {
         }
         SmallVector<Value *, 8> indicies(ce->op_begin() + 1, ce->op_end());
         visitGep(v, base, indicies);
-        if (m_graph.hasCell(*ce)) {
-          C = &(m_graph.mkCell(*ce, Cell()));
-        }
+        if (m_graph.hasCell(*ce)) { C = &(m_graph.mkCell(*ce, Cell())); }
       } else if (ce->getOpcode() == Instruction::IntToPtr) {
         visitCastIntToPtr(*ce);
-        if (m_graph.hasCell(*ce)) {
-          C = &(m_graph.mkCell(*ce, Cell()));
-        }
+        if (m_graph.hasCell(*ce)) { C = &(m_graph.mkCell(*ce, Cell())); }
       }
 
       if (C) {
@@ -672,8 +640,7 @@ seadsa::Cell BlockBuilderBase::valueCell(const Value &v) {
 }
 
 void IntraBlockBuilder::visitInstruction(Instruction &I) {
-  if (isSkip(I))
-    return;
+  if (isSkip(I)) return;
 
   m_graph.mkCell(I, seadsa::Cell(m_graph.mkNode(), 0));
 }
@@ -694,8 +661,7 @@ void IntraBlockBuilder::visitAllocaInst(AllocaInst &AI) {
 
 void IntraBlockBuilder::visitSelectInst(SelectInst &SI) {
   using namespace seadsa;
-  if (isSkip(SI))
-    return;
+  if (isSkip(SI)) return;
 
   assert(!m_graph.hasCell(SI));
 
@@ -711,16 +677,14 @@ void IntraBlockBuilder::visitLoadInst(LoadInst &LI) {
   using namespace seadsa;
 
   // -- skip read from NULL
-  if (BlockBuilderBase::isNullConstant(*LI.getPointerOperand()))
-    return;
+  if (BlockBuilderBase::isNullConstant(*LI.getPointerOperand())) return;
 
   if (!m_graph.hasCell(*LI.getPointerOperand()->stripPointerCasts())) {
     /// XXX: this is very likely because the pointer operand is the
     /// result of applying one or several gep instructions starting
     /// from NULL. Note that this is undefined behavior but it
     /// occurs in ldv benchmarks.
-    if (!isa<ConstantExpr>(LI.getPointerOperand()->stripPointerCasts()))
-      return;
+    if (!isa<ConstantExpr>(LI.getPointerOperand()->stripPointerCasts())) return;
   }
 
   /// XXX: special case for casted functions to remove the return value
@@ -780,9 +744,7 @@ void IntraBlockBuilder::visitLoadInst(LoadInst &LI) {
 void IntraBlockBuilder::visitAtomicCmpXchgInst(AtomicCmpXchgInst &I) {
   using namespace seadsa;
 
-  if (!m_graph.hasCell(*I.getPointerOperand()->stripPointerCasts())) {
-    return;
-  }
+  if (!m_graph.hasCell(*I.getPointerOperand()->stripPointerCasts())) { return; }
   Value *Ptr = I.getPointerOperand();
   Value *New = I.getNewValOperand();
 
@@ -854,8 +816,7 @@ void IntraBlockBuilder::visitStoreInst(StoreInst &SI) {
     /// result of applying one or several gep instructions starting
     /// from NULL. Note that this is undefined behavior but it
     /// occurs in ldv benchmarks.
-    if (!isa<ConstantExpr>(SI.getPointerOperand()->stripPointerCasts()))
-      return;
+    if (!isa<ConstantExpr>(SI.getPointerOperand()->stripPointerCasts())) return;
   }
 
   Cell base = valueCell(*SI.getPointerOperand()->stripPointerCasts());
@@ -868,8 +829,7 @@ void IntraBlockBuilder::visitStoreInst(StoreInst &SI) {
   base.growSize(0, ValOp->getType());
   base.addAccessedType(0, ValOp->getType());
 
-  if (isSkip(*ValOp))
-    return;
+  if (isSkip(*ValOp)) return;
 
   if (BlockBuilderBase::isNullConstant(*ValOp)) {
     // TODO: mark link as possibly pointing to null
@@ -902,8 +862,7 @@ void IntraBlockBuilder::visitStoreInst(StoreInst &SI) {
 }
 
 void IntraBlockBuilder::visitBitCastInst(BitCastInst &I) {
-  if (isSkip(I))
-    return;
+  if (isSkip(I)) return;
 
   if (BlockBuilderBase::isNullConstant(*I.getOperand(0)))
     return; // do nothing if null
@@ -1009,24 +968,20 @@ uint64_t computeIndexedOffset(Type *ty, ArrayRef<unsigned> indecies,
 void BlockBuilderBase::visitGep(const Value &gep, const Value &ptr,
                                 ArrayRef<Value *> indicies) {
   // -- skip NULL
-  if (isNullConstant(ptr))
-    return;
+  if (isNullConstant(ptr)) return;
 
   //  -- skip load from null
   if (auto *LI = dyn_cast<LoadInst>(&ptr)) {
-    if (BlockBuilderBase::isNullConstant(*(LI->getPointerOperand())))
-      return;
+    if (BlockBuilderBase::isNullConstant(*(LI->getPointerOperand()))) return;
   }
 
   // -- skip gep from null
   if (auto *GEP = dyn_cast<GetElementPtrInst>(&ptr)) {
-    if (BlockBuilderBase::isNullConstant(*(GEP->getPointerOperand())))
-      return;
+    if (BlockBuilderBase::isNullConstant(*(GEP->getPointerOperand()))) return;
   }
 
   // -- empty gep that points directly to the base
-  if (gep.stripPointerCasts() == &ptr)
-    return;
+  if (gep.stripPointerCasts() == &ptr) return;
 
   if (m_graph.hasCell(gep)) {
     // gep can have already a cell if it can be stripped to another
@@ -1219,8 +1174,7 @@ void IntraBlockBuilder::visitInlineAsmCall(CallBase &I) {
   using namespace seadsa;
   assert(I.isInlineAsm());
 
-  if (isSkip(I))
-    return;
+  if (isSkip(I)) return;
   Cell &c = m_graph.mkCell(I, Cell(m_graph.mkNode(), 0));
   c.getNode()->setExternal();
 
@@ -1232,8 +1186,7 @@ void IntraBlockBuilder::visitInlineAsmCall(CallBase &I) {
 
 void IntraBlockBuilder::visitExternalCall(CallBase &I) {
   using namespace seadsa;
-  if (isSkip(I))
-    return;
+  if (isSkip(I)) return;
 
   auto *callee = getCalledFunction(I);
   assert(callee);
@@ -1242,8 +1195,7 @@ void IntraBlockBuilder::visitExternalCall(CallBase &I) {
   Cell &c = m_graph.mkCell(I, Cell(m_graph.mkNode(), 0));
   c.getNode()->setExternal();
 
-  if (callee->getName().startswith("verifier.nondet.abstract.memory"))
-    return;
+  if (callee->getName().startswith("verifier.nondet.abstract.memory")) return;
 
   // TODO: better handling of external funcations
   // TOOD: Use function attributes and external specifications
@@ -1275,11 +1227,9 @@ void IntraBlockBuilder::visitExternalCall(CallBase &I) {
 
 void IntraBlockBuilder::visitIndirectCall(CallBase &I) {
   using namespace seadsa;
-  if (!isSkip(I))
-    m_graph.mkCell(I, Cell(m_graph.mkNode(), 0));
+  if (!isSkip(I)) m_graph.mkCell(I, Cell(m_graph.mkNode(), 0));
 
-  if (!m_track_callsites)
-    return;
+  if (!m_track_callsites) return;
 
   assert(I.getCalledOperand());
   const Value &calledV = *(I.getCalledOperand());
@@ -1311,15 +1261,13 @@ void IntraBlockBuilder::visitSeaDsaFnCall(CallBase &I) {
     if (!(match(I.getArgOperand(0), m_Value(arg)) &&
           arg->getType()->isPointerTy()))
       return;
-    if (isSkip(*(arg)))
-      return;
+    if (isSkip(*(arg))) return;
     if (m_graph.hasCell(*(arg))) {
       seadsa::Cell c = valueCell(*(arg));
 
       // get the appropriate setter, and execute on the object instance
       seadsaNodeSetterFunc setter = getSeaDsaAttrbFunc(callee);
-      if (setter)
-        setter(c.getNode(), true);
+      if (setter) setter(c.getNode(), true);
     }
     return;
   }
@@ -1438,8 +1386,7 @@ void IntraBlockBuilder::visitSeaDsaFnCall(CallBase &I) {
     if (!(match(I.getArgOperand(0), m_Value(arg)) &&
           arg->getType()->isPointerTy()))
       return;
-    if (isSkip(*(arg)))
-      return;
+    if (isSkip(*(arg))) return;
     if (m_graph.hasCell(*(arg))) {
       seadsa::Cell c = valueCell(*(arg));
       c.getNode()->collapseOffsets(__LINE__);
@@ -1455,20 +1402,16 @@ void IntraBlockBuilder::visitSeaDsaFnCall(CallBase &I) {
     if (!(match(I.getArgOperand(0), m_Value(arg0)) &&
           arg0->getType()->isPointerTy()))
       return;
-    if (!match(I.getArgOperand(1), m_ConstantInt(arg1)))
-      return;
-    if (isSkip(*arg0))
-      return;
-    if (!m_graph.hasCell(*arg0))
-      return;
+    if (!match(I.getArgOperand(1), m_ConstantInt(arg1))) return;
+    if (isSkip(*arg0)) return;
+    if (!m_graph.hasCell(*arg0)) return;
 
     seadsa::Cell c = valueCell(*arg0);
     Node *n = c.getNode();
     if (!n->isArray()) {
 
       assert(!arg1->isZero() && "Second argument must be a number!");
-      if (arg1->isZero())
-        return;
+      if (arg1->isZero()) return;
 
       if (n->size() <= arg1->getZExtValue()) {
         n->setArraySize(arg1->getZExtValue());
@@ -1495,16 +1438,13 @@ void IntraBlockBuilder::visitSeaDsaFnCall(CallBase &I) {
     if (!(match(I.getArgOperand(0), m_Value(arg0)) &&
           arg0->getType()->isPointerTy()))
       return;
-    if (!match(I.getArgOperand(1), m_ConstantInt(arg1)))
-      return;
+    if (!match(I.getArgOperand(1), m_ConstantInt(arg1))) return;
     if (!(match(I.getArgOperand(2), m_Value(arg2)) &&
           arg2->getType()->isPointerTy()))
       return;
 
-    if (isSkip(*arg0) || isSkip(*arg2))
-      return;
-    if (!m_graph.hasCell(*arg0) || !m_graph.hasCell(*arg2))
-      return;
+    if (isSkip(*arg0) || isSkip(*arg2)) return;
+    if (!m_graph.hasCell(*arg0) || !m_graph.hasCell(*arg2)) return;
 
     seadsa::Node *n = m_graph.getCell(*arg0).getNode();
     seadsa::Cell c2 = m_graph.getCell(*arg2);
@@ -1528,12 +1468,9 @@ void IntraBlockBuilder::visitSeaDsaFnCall(CallBase &I) {
     if (!(match(I.getArgOperand(0), m_Value(arg0)) &&
           arg0->getType()->isPointerTy()))
       return;
-    if (!match(I.getArgOperand(1), m_ConstantInt(arg1)))
-      return;
-    if (isSkip(*arg0))
-      return;
-    if (!m_graph.hasCell(*arg0))
-      return;
+    if (!match(I.getArgOperand(1), m_ConstantInt(arg1))) return;
+    if (isSkip(*arg0)) return;
+    if (!m_graph.hasCell(*arg0)) return;
 
     seadsa::Node *n = m_graph.getCell(*arg0).getNode();
     n->addAccessedType(arg1->getZExtValue(), arg0->getType());
@@ -1603,8 +1540,7 @@ void IntraBlockBuilder::visitCallBase(CallBase &I) {
   }
 
   // a function that does not return a pointer is a noop
-  if (!I.getType()->isPointerTy())
-    return;
+  if (!I.getType()->isPointerTy()) return;
 
   // -- something unexpected. Keep an assert so that we know that something
   // -- unexpected happened.
@@ -1629,24 +1565,20 @@ void IntraBlockBuilder::visitShuffleVectorInst(ShuffleVectorInst &I) {
 void IntraBlockBuilder::visitMemSetInst(MemSetInst &I) {
   seadsa::Cell dest = valueCell(*(I.getDest()));
   // assert (!dest.isNull ());
-  if (!dest.isNull())
-    dest.setModified();
+  if (!dest.isNull()) dest.setModified();
 
   // TODO:
   // can also update size using I.getLength ()
 }
 
 bool hasNoPointerTy(const llvm::Type *t) {
-  if (!t)
-    return true;
+  if (!t) return true;
 
-  if (t->isPointerTy())
-    return false;
+  if (t->isPointerTy()) return false;
   if (const StructType *sty = dyn_cast<const StructType>(t)) {
     for (auto it = sty->element_begin(), end = sty->element_end(); it != end;
          ++it)
-      if (!hasNoPointerTy(*it))
-        return false;
+      if (!hasNoPointerTy(*it)) return false;
   } else if (t->isArrayTy())
     return hasNoPointerTy(t->getArrayElementType());
   else if (auto vt = dyn_cast<const VectorType>(t))
@@ -1660,15 +1592,13 @@ bool transfersNoPointers(MemTransferInst &MI, const DataLayout &DL) {
   auto *srcTy = srcPtr->getType()->getPointerElementType();
 
   ConstantInt *rawLength = dyn_cast<ConstantInt>(MI.getLength());
-  if (!rawLength)
-    return false;
+  if (!rawLength) return false;
 
   const uint64_t length = rawLength->getZExtValue();
   LOG("dsa", errs() << "MemTransfer length:\t" << length << "\n");
 
   // opaque structs may transfer pointers
-  if (!srcTy->isSized())
-    return false;
+  if (!srcTy->isSized()) return false;
 
   // TODO: Go up to the GEP chain to find nearest fitting type to transfer.
   // This can occur when someone tries to transfer int the middle of a struct.
@@ -1688,8 +1618,7 @@ bool transfersNoPointers(MemTransferInst &MI, const DataLayout &DL) {
     return knownNoPointersInStructs[{srcTy, length}];
 
   for (auto &subTy : seadsa::AggregateIterator::range(srcTy, &DL)) {
-    if (subTy.Offset >= length)
-      break;
+    if (subTy.Offset >= length) break;
 
     if (subTy.Ty->isPointerTy()) {
       LOG("dsa", errs() << "Found ptr member "; subTy.Ty->print(errs());
@@ -1707,12 +1636,10 @@ bool transfersNoPointers(MemTransferInst &MI, const DataLayout &DL) {
 
 void IntraBlockBuilder::visitMemTransferInst(MemTransferInst &I) {
   // -- skip copy NULL
-  if (isNullConstant(*I.getSource()))
-    return;
+  if (isNullConstant(*I.getSource())) return;
 
   // -- skip copy to an unallocated address
-  if (isNullConstant(*I.getDest()))
-    return;
+  if (isNullConstant(*I.getDest())) return;
 
   if (!m_graph.hasCell(*I.getSource())) {
     LOG("dsa-warn", errs() << "WARNING: source of memcopy/memmove has no cell: "
@@ -1762,22 +1689,18 @@ bool shouldBeTrackedIntToPtr(const Value &def) {
   //      getUser() to get the actual user.
   // if (def.hasOneUse () && isa<CmpInst> (*(def.use_begin ()))) return false;
 
-  if (def.hasNUses(0))
-    return false;
+  if (def.hasNUses(0)) return false;
 
   if (def.hasOneUse()) {
     const Value *v = dyn_cast<Value>(def.use_begin()->getUser());
-    if (isa<CmpInst>(v))
-      return false;
+    if (isa<CmpInst>(v)) return false;
 
     DenseSet<const Value *> seen;
     while (v && v->hasOneUse() && seen.insert(v).second) {
-      if (isa<LoadInst>(v) || isa<StoreInst>(v) || isa<CallInst>(v))
-        break;
+      if (isa<LoadInst>(v) || isa<StoreInst>(v) || isa<CallInst>(v)) break;
       v = dyn_cast<const Value>(v->use_begin()->getUser());
     }
-    if (isa<CmpInst>(v))
-      return false;
+    if (isa<CmpInst>(v)) return false;
   }
   return true;
 }
@@ -1884,13 +1807,10 @@ void IntraBlockBuilder::visitReturnInst(ReturnInst &RI) {
   Value *v = RI.getReturnValue();
 
   // We don't skip the return value if its type contains a pointer.
-  if (!v || (isSkip(*v) && !containsPointer(*v))) {
-    return;
-  }
+  if (!v || (isSkip(*v) && !containsPointer(*v))) { return; }
 
   seadsa::Cell c = valueCell(*v);
-  if (c.isNull())
-    return;
+  if (c.isNull()) return;
 
   m_graph.mkRetCell(m_func, c);
 }
@@ -1911,17 +1831,13 @@ bool isEscapingPtrToInt(const PtrToIntInst &def) {
   while (!workList.empty()) {
     const Value *v = workList.back();
     workList.pop_back();
-    if (!seen.insert(v).second)
-      continue;
+    if (!seen.insert(v).second) continue;
 
     for (auto *user : v->users()) {
-      if (seen.count(user))
-        continue;
-      if (isa<BranchInst>(user) || isa<CmpInst>(user))
-        continue;
+      if (seen.count(user)) continue;
+      if (isa<BranchInst>(user) || isa<CmpInst>(user)) continue;
       if (auto *si = dyn_cast<SelectInst>(user)) {
-        if (si->getCondition() == v)
-          continue;
+        if (si->getCondition() == v) continue;
       }
       if (auto *bi = dyn_cast<BinaryOperator>(user)) {
         if (bi->getOpcode() == Instruction::Sub &&
@@ -1955,11 +1871,9 @@ bool isEscapingPtrToInt(const PtrToIntInst &def) {
 }
 
 void IntraBlockBuilder::visitPtrToIntInst(PtrToIntInst &I) {
-  if (!isEscapingPtrToInt(I))
-    return;
+  if (!isEscapingPtrToInt(I)) return;
 
-  if (BlockBuilderBase::isNullConstant(*I.getOperand(0)))
-    return;
+  if (BlockBuilderBase::isNullConstant(*I.getOperand(0))) return;
 
   // -- conversion of a pointer that has no memory representation
   // -- something is wrong, do a warning and return
@@ -2092,8 +2006,7 @@ bool Local::runOnModule(Module &M) {
 }
 
 bool Local::runOnFunction(Function &F) {
-  if (F.isDeclaration() || F.empty())
-    return false;
+  if (F.isDeclaration() || F.empty()) return false;
 
   LOG("progress", errs() << "DSA: " << F.getName() << "\n";);
 
