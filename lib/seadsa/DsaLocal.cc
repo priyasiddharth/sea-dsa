@@ -459,8 +459,7 @@ class IntraBlockBuilder : public InstVisitor<IntraBlockBuilder>,
   void visitIntToPtrInst(IntToPtrInst &I);
   void visitPtrToIntInst(PtrToIntInst &I);
   void visitBitCastInst(BitCastInst &I);
-  void visitCmpInst(CmpInst &I) { /* do nothing */
-  }
+  void visitCmpInst(CmpInst &I) { /* do nothing */ }
   void visitInsertValueInst(InsertValueInst &I);
   void visitExtractValueInst(ExtractValueInst &I);
   void visitShuffleVectorInst(ShuffleVectorInst &I);
@@ -1273,7 +1272,6 @@ void IntraBlockBuilder::visitSeaDsaFnCall(CallBase &I) {
   }
 
   case SeadsaFn::RET_ALIAS_ARG: {
-    llvm::SmallVector<seadsa::Cell, 8> toMerge;
     LOG("sea-dsa-ret-alias", llvm::errs() << "In ret-alias\n";);
     Value *inp = I.getOperand(0);
     seadsa::Cell inpCell = valueCell(*inp);
