@@ -46,7 +46,7 @@ llvm::cl::opt<bool>
 llvm::cl::opt<bool> ShadowMemOptimize(
     "horn-shadow-mem-optimize",
     llvm::cl::desc("Use the solved form for ShadowMem (MemSSA)"),
-    llvm::cl::init(false));
+    llvm::cl::init(true));
 
 llvm::cl::opt<bool>
     ShadowMemUseTBAA("horn-shadow-mem-use-tbaa",
